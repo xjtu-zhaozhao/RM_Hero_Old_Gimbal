@@ -15,10 +15,10 @@
 
 //CAN过滤器采用16位idlist模式
 //0x000关闭该过滤器
-#define CAN1_FILTER_ID_FMI0	(0x201)
-#define CAN1_FILTER_ID_FMI1	(0x202)
-#define CAN1_FILTER_ID_FMI2	(0x203)
-#define CAN1_FILTER_ID_FMI3	(0x204)
+#define CAN1_FILTER_ID_FMI0	(0x205)
+#define CAN1_FILTER_ID_FMI1	(0x207)
+#define CAN1_FILTER_ID_FMI2	(0x208)
+#define CAN1_FILTER_ID_FMI3	(0x206)
 
 //开启第二个
 #define FILTER_NUMBER_2_OPEN	(0)
@@ -35,16 +35,16 @@
 
 //CAN过滤器采用16位idlist模式
 //0x000关闭该过滤器
-#define CAN2_FILTER_ID_FMI0	(0x205)
-#define CAN2_FILTER_ID_FMI1	(0x206)
-#define CAN2_FILTER_ID_FMI2	(0x207)
-#define CAN2_FILTER_ID_FMI3	(0x000)
+#define CAN2_FILTER_ID_FMI0	(0x206)
+#define CAN2_FILTER_ID_FMI1	(0x165)
+#define CAN2_FILTER_ID_FMI2	(0x163)
+#define CAN2_FILTER_ID_FMI3	(0x205)
 
 
 /****************************************************
 *											WatchDog接口										*
 ****************************************************/
-#define CONFIG_USE_IWDG 0
+#define CONFIG_USE_IWDG 1
 #define CONFIG_USE_WWDG 0
 
 
@@ -75,8 +75,8 @@
 /****************************************************
 *											GIMBAL接口										*
 ****************************************************/
-#define PITCH_INIT_VALUE_SET	(0.418f)
-#define YAW_INIT_VALUE_SET	(0.850f)
+#define PITCH_INIT_VALUE_SET	(0.65f)
+#define YAW_INIT_VALUE_SET	(0.32f)
 
 
 /****************************************************
@@ -107,6 +107,14 @@
 	
 	
 #endif
+
+/****************************************************
+*											是否使用裁判系统更新热量					*
+****************************************************/
+#define USE_JUDEG_UPDATE    1
+#define USE_USER_UPDATE			0
+
+
 /****************************************************
 *										调试模式接口										*
 ****************************************************/
@@ -126,8 +134,7 @@
 /****************************************************
 *										信号量接口										  *
 ****************************************************/
-#define REMOTE_UART_RX_SIGNAL  ( 1 << 0 )
-
+#define REMOTE_UART_RX_SIGNAL  ( 0x01 )
 
 
 

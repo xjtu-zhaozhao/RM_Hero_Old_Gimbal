@@ -101,7 +101,10 @@ void Error_Handler(void);
 
 /* Private defines -----------------------------------------------------------*/
 /* USER CODE BEGIN Private defines */
-
+#define Judge_T_Pin LL_GPIO_PIN_12
+#define Judge_T_GPIO_Port GPIOC
+#define Judge_R_Pin LL_GPIO_PIN_2
+#define Judge_R_GPIO_Port GPIOD
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

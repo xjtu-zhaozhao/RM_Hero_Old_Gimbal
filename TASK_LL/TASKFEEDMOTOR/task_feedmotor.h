@@ -13,4 +13,9 @@
 void FeedMotorControlLogic(void);
 void LockedMotorDetectionAndProcessed(void);
 
+void FeedMotorSingleShootSet(u8 FeedMotorJudge);
+void Shoot_With_Frequency(u8 FeedMotorJudge,int16_t Shoot_Frequency);
+void Shoot_With_MicroSwitch(u8 FeedMotorJudge);
+void Shoot_Single(u8 FeedMotorJudge);
+
 #endif

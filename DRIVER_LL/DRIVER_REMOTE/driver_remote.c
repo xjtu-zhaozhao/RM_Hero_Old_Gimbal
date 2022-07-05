@@ -32,9 +32,9 @@
 /* ----------------------- Internal Data ----------------------------------- */
 #define REMOTE_RECEIVER_BAUDRATE (100000)
 
-RemoteDataUnion RemoteData;
+RemoteDataUnion RemoteData;   //存放遥控器接收原始数据的联合体
 
-void RemoteDataClear()
+void RemoteDataClear()  //清除联合体数据
 {
 	u8 i;
 	for(i=0;i<18;i++)
@@ -42,14 +42,14 @@ void RemoteDataClear()
 		RemoteData.RemoteDataRaw[i]=0;
 	}
 }
-void RemoteInit()
+void RemoteInit()   //遥控器初始化，main函数调用
 {
 	ConfigUsart1DMA((u32)RemoteData.RemoteDataRaw,RC_FRAME_LENGTH);
 }
 
 //0,正常
 //1，数据有误，不要用
-u8 JudgeDataValidity(u16 data)
+u8 JudgeDataValidity(u16 data)  //判断单个数据合法性
 {
 	if(data<=1685&&data>=363)
 		return 0;
@@ -58,9 +58,10 @@ u8 JudgeDataValidity(u16 data)
 }
 
 #define MOUSEERRORTOLERANCE (0.00003f)
+
 //0,正常
 //1，数据有误，不要用
-RemoteDataProcessedStruct RemoteDataProcess(RemoteDataUnion RemoteDataRaw)
+RemoteDataProcessedStruct RemoteDataProcess(RemoteDataUnion RemoteDataRaw) //将联合体原始数据第一步处理
 {
 	RemoteDataProcessedStruct RemoteDataProcessed;
 
@@ -75,7 +76,7 @@ RemoteDataProcessedStruct RemoteDataProcess(RemoteDataUnion RemoteDataRaw)
 	if(JudgeDataValiditySum)					//检查数据合法性
 	{
 		RemoteDataProcessed.FlagValidity=0;
-		return RemoteDataProcessed;
+		return RemoteDataProcessed;     //不合法
 	}
 	
 	//基本量偏移消除
@@ -148,7 +149,7 @@ RemoteDataProcessedStruct RemoteDataProcess(RemoteDataUnion RemoteDataRaw)
 	return RemoteDataProcessed;
 }
 
-void RockerDataConvert(float *x,float *y)
+void RockerDataConvert(float *x,float *y)  //好像是归一化
 {
 	if(fabs(*x)+fabs(*y)>1)
 	{
@@ -175,7 +176,7 @@ void RockerDataConvert(float *x,float *y)
 	}
 }
 
-void RemoteEnable(unsigned char Judge)
+void RemoteEnable(unsigned char Judge)  //控制遥控器的使能与失能
 {
 	switch (Judge)
 	{

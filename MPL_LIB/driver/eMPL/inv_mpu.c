@@ -3400,7 +3400,7 @@ u8 mpu_dmp_init(void)
 		res=mpu_set_sample_rate(DEFAULT_MPU_HZ);	//设置采样率
 		if(res)return 4; 
         res=mpu_set_compass_sample_rate(1000/COMPASS_READ_MS);    //设置磁力计采样率
-        if(res)return 5;
+    if(res)return 5;
         mpu_get_sample_rate(&gyro_rate);
         mpu_get_gyro_fsr(&gyro_fsr);
         mpu_get_accel_fsr(&accel_fsr);

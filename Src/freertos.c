@@ -69,6 +69,11 @@
 #include "driver_gimbal.h"
 #include "task_feedmotor.h"
 #include "delay.h"
+#include "usbd_cdc_if.h"
+#include "driver_vision.h"
+#include "interface_base.h"
+#include "task_communicate.h"
+#include "task_RMD.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -88,6 +93,8 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
+osThreadId judge_unpack_task_t;
+
 /* USER CODE END Variables */
 osThreadId LED_TaskHandle;
 osThreadId Chassis_TaskHandle;
@@ -95,6 +102,8 @@ osThreadId FeedMotor_TaskHandle;
 osThreadId Remote_TaskHandle;
 osThreadId LostCounter_TaskHandle;
 osThreadId Gimbal_TaskHandle;
+osThreadId StuInteractive_TaskHandle;
+//osThreadId RMD_TaskHandle;
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -108,6 +117,8 @@ void FeedMotorTask(void const * argument);
 void RemoteTask(void const * argument);
 void LostCounterTask(void const * argument);
 void GimbalTask(void const * argument);
+void StuInteractiveTask(void const * argument);
+//void RMDTask(void const * argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -158,7 +169,17 @@ void MX_FREERTOS_Init(void) {
   osThreadDef(Gimbal_Task, GimbalTask, osPriorityHigh, 0, 512);
   Gimbal_TaskHandle = osThreadCreate(osThread(Gimbal_Task), NULL);
 
+  /* definition and creation of StuInteractive_Task */
+  osThreadDef(StuInteractive_Task, StuInteractiveTask, osPriorityLow, 0, 512);
+  StuInteractive_TaskHandle = osThreadCreate(osThread(StuInteractive_Task), NULL);
+
+  /* definition and creation of RMD_Task */
+//  osThreadDef(RMD_Task, RMDTask, osPriorityHigh, 0, 512);
+//  RMD_TaskHandle = osThreadCreate(osThread(RMD_Task), NULL);
+
   /* USER CODE BEGIN RTOS_THREADS */
+	osThreadDef(unpackTask, judge_unpack_task, osPriorityNormal, 0, 512);
+	judge_unpack_task_t = osThreadCreate(osThread(unpackTask), NULL);
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
 
@@ -173,12 +194,25 @@ void MX_FREERTOS_Init(void) {
   * @param  argument: Not used 
   * @retval None
   */
+
+//unsigned char	send_buffer[]="Hello World!";
+
+
+
+
+extern u8 init_Wifi_flag;
+SemaphoreHandle_t xSemaphore;//wifi的二值信号
+extern u8 Remote_Lost_Flag;
+
 /* USER CODE END Header_LEDTask */
 void LEDTask(void const * argument)
 {
 
   /* USER CODE BEGIN LEDTask */
   /* Infinite loop */
+	
+	
+	
   for(;;)
   {
 		LED0=!LED0;
@@ -197,30 +231,30 @@ void LEDTask(void const * argument)
 void ChassisTask(void const * argument)
 {
   /* USER CODE BEGIN ChassisTask */
-	while(GetLostCounterData()[CHASSIS_MOTOR_0]>CHASSIS_LOST_TOLERANCE_MS)
-	{
-		osDelay(1);
-	}
+//	while(GetLostCounterData()[CHASSIS_MOTOR_0]>CHASSIS_LOST_TOLERANCE_MS)
+//	{
+//		osDelay(1);
+//	}
 
-	while(GetLostCounterData()[CHASSIS_MOTOR_1]>CHASSIS_LOST_TOLERANCE_MS)
-	{
-		osDelay(1);
-	}
+//	while(GetLostCounterData()[CHASSIS_MOTOR_1]>CHASSIS_LOST_TOLERANCE_MS)
+//	{
+//		osDelay(1);
+//	}
 
-	while(GetLostCounterData()[CHASSIS_MOTOR_2]>CHASSIS_LOST_TOLERANCE_MS)
-	{
-		osDelay(1);
-	}
+//	while(GetLostCounterData()[CHASSIS_MOTOR_2]>CHASSIS_LOST_TOLERANCE_MS)
+//	{
+//		osDelay(1);
+//	}
 
-	while(GetLostCounterData()[CHASSIS_MOTOR_3]>CHASSIS_LOST_TOLERANCE_MS)
-	{
-		osDelay(1);
-	}
+//	while(GetLostCounterData()[CHASSIS_MOTOR_3]>CHASSIS_LOST_TOLERANCE_MS)
+//	{
+//		osDelay(1);
+//	}
   /* Infinite loop */
   for(;;)
   {
 		ChassisControlTask();
-    osDelay(4);
+    osDelay(1);
   }
   /* USER CODE END ChassisTask */
 }
@@ -239,7 +273,7 @@ void FeedMotorTask(void const * argument)
   for(;;)
   {
 		FeedMotorControlLogic();
-    osDelay(4);
+		osDelay(1);
   }
   /* USER CODE END FeedMotorTask */
 }
@@ -267,6 +301,7 @@ void RemoteTask(void const * argument)
          if(!RemoteTaskControl())
 			 {
 				 LostCounterFeed(REMOTE_LOST_COUNT);
+				 Remote_Lost_Flag = 0 ; 
 			 }
 			}
 		}
@@ -281,6 +316,7 @@ void RemoteTask(void const * argument)
 * @retval None
 */
 /* USER CODE END Header_LostCounterTask */
+u8 FeedDogFlag=1;
 void LostCounterTask(void const * argument)
 {
   /* USER CODE BEGIN LostCounterTask */
@@ -288,7 +324,8 @@ void LostCounterTask(void const * argument)
   for(;;)
   {
 		LostCounterControl(LostCounterCount());
-	  FeedIndependentWatchDog();
+		if (FeedDogFlag)
+	    FeedIndependentWatchDog();
     osDelay(50);
   }
   /* USER CODE END LostCounterTask */
@@ -301,26 +338,67 @@ void LostCounterTask(void const * argument)
 * @retval None
 */
 /* USER CODE END Header_GimbalTask */
+volatile uint32_t time_cnt = 0;
 void GimbalTask(void const * argument)
 {
   /* USER CODE BEGIN GimbalTask */
-	while(GetLostCounterData()[GIMBAL_MOTOR_PITCH]>GIMBAL_LOST_TOLERANCE_MS)
-	{
-		vTaskDelay(1);								//精准控制时间离散节奏
-	}
+	GimbalInit();
+	VisionInit();
+//	while(GetLostCounterData()[GIMBAL_MOTOR_PITCH]>GIMBAL_LOST_TOLERANCE_MS)
+//	{
+//		vTaskDelay(1);								//精准控制时间离散节奏
+//	}
 
-	while(GetLostCounterData()[GIMBAL_MOTOR_YAW]>GIMBAL_LOST_TOLERANCE_MS)
-	{
-		vTaskDelay(1);								//精准控制时间离散节奏
-	}
+//	while(GetLostCounterData()[GIMBAL_MOTOR_YAW]>GIMBAL_LOST_TOLERANCE_MS)
+//	{
+//		vTaskDelay(1);								//精准控制时间离散节奏
+//	}
   /* Infinite loop */
   for(;;)
   {
-//		GimbalControlTask();
+		GimbalControlTask();
+		time_cnt++;
     osDelay(1);
   }
   /* USER CODE END GimbalTask */
 }
+
+/* USER CODE BEGIN Header_StuInteractiveTask */
+/**
+* @brief Function implementing the StuInteractiveTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StuInteractiveTask */
+void StuInteractiveTask(void const * argument)
+{
+  /* USER CODE BEGIN StuInteractiveTask */
+  /* Infinite loop */
+  for(;;)
+  {
+		StuInteractiveData();
+    osDelay(125);
+  }
+  /* USER CODE END StuInteractiveTask */
+}
+
+/* USER CODE BEGIN Header_RMDTask */
+/**
+* @brief Function implementing the RMD_Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_RMDTask */
+//void RMDTask(void const * argument)
+//{
+//  /* USER CODE BEGIN RMDTask */
+//  /* Infinite loop */
+//  for(;;)
+//  {
+//    osDelay(5);
+//  }
+//  /* USER CODE END RMDTask */
+//}
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
@@ -328,6 +406,10 @@ void DMAUsart1DataFinishedHandle(void)
 {
 	osSignalSet(Remote_TaskHandle,REMOTE_UART_RX_SIGNAL);
 }
+
+
+
+
 
 /* USER CODE END Application */
 

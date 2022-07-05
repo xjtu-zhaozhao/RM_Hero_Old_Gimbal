@@ -25,11 +25,12 @@ void LostCounterFeed(u8 i)
 	LostCounterCountNumber[i]=0;
 }
 
+u8 Remote_Lost_Flag = 0 ; 
 void LostCounterControl(u16 SystemErrorStatus)
 {
 	if((SystemErrorStatus>>REMOTE_LOST_COUNT)&1) //Ò£¿ØÆ÷¶ªÊý¾Ý
 	{
-		
+		  Remote_Lost_Flag = 1;
 	}
 	
 }

@@ -5,11 +5,11 @@
 
 FeedMotorStruct FeedMotor={0};
 
-#define FEEDMOTOR_SPEED_KP	(1.6f)
+#define FEEDMOTOR_SPEED_KP	(25.00f)//(20.0f)
 #define FEEDMOTOR_SPEED_KI	(0)
 #define FEEDMOTOR_SPEED_KD	(0)
 
-#define FEEDMOTOR_LOCATION_KP	(0.25f)
+#define FEEDMOTOR_LOCATION_KP	(0.08f)//(0.025f)
 #define FEEDMOTOR_LOCATION_KI	(0)
 #define FEEDMOTOR_LOCATION_KD	(0.0f)
 
@@ -84,7 +84,6 @@ void FeedMotorDataUpdate()
 
 void MotorLocationControlLogic(void)
 {
-//	u8 Can2FeedMotorSendMessege[8] = {0};
 	
 	FeedMotor.PIDLocation.Ref	=	FeedMotor.Location.SetLocation;
 	FeedMotor.PIDLocation.Fdb	=	FeedMotor.Location.Location;
@@ -98,12 +97,6 @@ void MotorLocationControlLogic(void)
 	
 	FeedMotor.PIDSpeed.calc(&FeedMotor.PIDSpeed);
 	
-//	Can2FeedMotorSendMessege[0]=((int16_t)(FeedMotor.PIDSpeed.Out*32767))>>8;
-//	Can2FeedMotorSendMessege[1]=((int16_t)(FeedMotor.PIDSpeed.Out*32767))&0x00ff;
-
-//#if DEBUG_USE_GIMBALMOTOR_CANSEND
-//	CAN2_Send_Msg_FeedMotor(Can2FeedMotorSendMessege,8);
-//#endif
 }
 
 
